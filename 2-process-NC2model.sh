@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # convert ERA5 files u,v,T,humidity and GHT into model Gaussian grid T42 and geopotential height
 # then interpolate on the verical using gridconv.f (needs the model libraries and netcdf)
@@ -6,8 +5,13 @@
 # this will exit the script from any error
 set -eo pipefail
 
-# source model libraries
+# Load the DREAM model environment (same as in 2-process-NC2model.sh), so that all
+# Fortran programs of the chain are compiled with the same settings. It defines:
+#   FC       Fortran compiler (gfortran)
+#   fflags   compiler flags used by all model programs (8-byte reals, big-endian binary files, ...)
+#   ncflags  extra include/library flags for programs that read NetCDF (needed by gridconv)
 source ./DREAM/dream_model/jobs/DREAMenv.sh
+
 set -u
 
 #---------------------------------------------------------
@@ -51,7 +55,7 @@ echo "NetCDF test program completed successfully."
 
 #---------------------------------------------------------
 # Check required commands
-for cmd in cdo ncdump ncatted; do
+for cmd in cdo ncdump ncatted ncrename nccopy; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
         echo "ERROR: Required command not found: $cmd" >&2
         exit 1
@@ -170,6 +174,16 @@ for i in "${!files[@]}"; do
         mv -f "$tmpfile" "$outfile"
 
     fi
+
+    # gridconvNCT42_vinterp.f expects dims/vars named time and level.
+    # Convert to classic NetCDF first: renaming in NetCDF-4 corrupts coordinate values.
+    nccopy -k classic "$outfile" "${outfile%.nc}.classic.nc"
+    mv -f "${outfile%.nc}.classic.nc" "$outfile"
+    ncrename -O -d .valid_time,time -v .valid_time,time \
+                -d .pressure_level,level -v .pressure_level,level "$outfile"
+
+    #-----------------------------------------------------
+    # Output checks
 
     #-----------------------------------------------------
     # Output checks
