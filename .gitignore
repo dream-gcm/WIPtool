@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------
+# ERA5 -> DREAM preprocessing: keep scripts, Fortran sources,
+# notebooks and docs under git; exclude data and build outputs.
+# ---------------------------------------------------------------
+
+# NetCDF data (ERA5 downloads, regridded GaussT42 files, intermediates)
+*.nc
+
+# Fortran unit files: links fort.22-26, fort.13 (gridconv output),
+# fort.9 (specan output), fort.2 (specan listing), ...
+fort.*
+
+# Compiled programs and objects
+*.x
+*.o
+*.mod
+
+# Logs written by the scripts
+*.log
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
